@@ -6,7 +6,7 @@
 
 A distributed ETL (Extract, Transform, Load) pipeline using PySpark and Delta Lake to prepare high-quality instruction–response datasets for LoRA fine-tuning of large language models.
 
-## 🎯 Overview
+## Overview
 
 This project implements a **Bronze / Silver / Gold** layered data architecture for processing raw text corpora into LoRA-ready training datasets. The pipeline is designed to be:
 
@@ -14,7 +14,7 @@ This project implements a **Bronze / Silver / Gold** layered data architecture f
 - **Reproducible**: Deterministic transformations with Delta Lake ACID guarantees
 - **Portable**: Runs locally or on Databricks with minimal changes
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 Raw Text Files
@@ -28,7 +28,7 @@ Gold Layer (LoRA-Ready Prompt Formatting)
 Export (JSONL / Parquet for PyTorch)
 ```
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 llm-lora-etl/
@@ -58,7 +58,7 @@ llm-lora-etl/
     └── run_local_etl.py
 ```
 
-## 🚀 Quick Start
+## Quick Start
 
 ### 1. Install Dependencies
 
@@ -88,7 +88,7 @@ python scripts/run_local_etl.py
 - Delta tables: `delta/bronze/`, `delta/silver/`, `delta/gold/`
 - Export files: `output/` (JSONL/Parquet)
 
-## 📊 Data Layers
+## Data Layers
 
 | Layer | Purpose | Storage |
 |-------|---------|---------|
@@ -96,7 +96,7 @@ python scripts/run_local_etl.py
 | **Silver** | Cleaned, deduplicated | Delta Lake |
 | **Gold** | LoRA-ready prompt formatting | Delta Lake |
 
-## ⚙️ Configuration
+## Configuration
 
 See `configs/etl_config.yaml` for all options:
 
@@ -111,7 +111,7 @@ prompt_template:
   format: "{instruction}\n\n### Input:\n{input}\n\n### Response:\n{response}"
 ```
 
-## 🔄 Databricks Compatibility
+## Databricks Compatibility
 
 | Local | Databricks |
 |-------|------------|
@@ -120,10 +120,10 @@ prompt_template:
 | Python scripts | Databricks Jobs |
 | Delta directories | Managed Delta tables |
 
-## 📝 License
+## License
 
 MIT License
 
-## 🤝 Contributing
+## Contributing
 
 Contributions welcome! Please read the contributing guidelines first.
