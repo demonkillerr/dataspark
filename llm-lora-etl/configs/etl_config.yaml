@@ -1,0 +1,181 @@
+# LLM LoRA Fine-Tuning ETL Pipeline Configuration
+# This configuration file controls the behavior of the Bronze/Silver/Gold ETL pipeline
+
+# ============================================================================
+# Environment Settings
+# ============================================================================
+environment:
+  name: "local"  # Options: local, databricks
+  log_level: "INFO"
+
+# ============================================================================
+# Spark Configuration
+# ============================================================================
+spark:
+  app_name: "LLM-LoRA-ETL-Pipeline"
+  master: "local[*]"  # Use all available cores locally
+  
+  # Spark configurations
+  config:
+    spark.sql.extensions: "io.delta.sql.DeltaSparkSessionExtension"
+    spark.sql.catalog.spark_catalog: "org.apache.spark.sql.delta.catalog.DeltaCatalog"
+    spark.driver.memory: "4g"
+    spark.executor.memory: "4g"
+    spark.sql.shuffle.partitions: "8"
+    spark.default.parallelism: "8"
+
+# ============================================================================
+# Path Configuration
+# ============================================================================
+paths:
+  # Input paths
+  raw_data: "data/raw"
+  
+  # Delta Lake table paths
+  bronze_table: "delta/bronze"
+  silver_table: "delta/silver"
+  gold_table: "delta/gold"
+  
+  # Export paths
+  output_dir: "output"
+  export_jsonl: "output/training_data.jsonl"
+  export_parquet: "output/training_data.parquet"
+
+# ============================================================================
+# Bronze Layer Configuration (Raw Ingestion)
+# ============================================================================
+bronze:
+  # Supported input file formats
+  input_formats:
+    - "txt"
+    - "json"
+    - "jsonl"
+  
+  # Schema evolution settings
+  merge_schema: true
+  
+  # Partitioning (optional)
+  partition_by: null  # e.g., ["ingest_date"]
+
+# ============================================================================
+# Silver Layer Configuration (Cleaning & Deduplication)
+# ============================================================================
+silver:
+  # Text length filters
+  min_text_length: 50       # Minimum characters
+  max_text_length: 8192     # Maximum characters
+  
+  # Deduplication settings
+  deduplicate: true
+  dedup_column: "content_hash"  # Column used for deduplication
+  
+  # Text cleaning options
+  cleaning:
+    normalize_whitespace: true
+    fix_unicode: true
+    remove_urls: false
+    remove_emails: false
+    lowercase: false
+    strip_html: true
+  
+  # Language filtering (optional)
+  language_filter:
+    enabled: false
+    allowed_languages:
+      - "en"
+    confidence_threshold: 0.8
+
+# ============================================================================
+# Gold Layer Configuration (LoRA-Ready Formatting)
+# ============================================================================
+gold:
+  # Output format
+  output_format: "alpaca"  # Options: alpaca, sharegpt, raw
+  
+  # Prompt template (Alpaca format)
+  prompt_template:
+    instruction: "Below is an instruction that describes a task. Write a response that appropriately completes the request."
+    format: |
+      ### Instruction:
+      {instruction}
+      
+      ### Input:
+      {input}
+      
+      ### Response:
+      {response}
+  
+  # For datasets without explicit instruction/response splits
+  # This template wraps raw text as a completion task
+  completion_template:
+    instruction: "Continue the following text in a coherent and informative manner."
+    format: |
+      ### Instruction:
+      {instruction}
+      
+      ### Input:
+      {text}
+      
+      ### Response:
+  
+  # Record validation
+  validation:
+    max_prompt_length: 4096
+    require_non_empty_response: true
+
+# ============================================================================
+# Export Configuration
+# ============================================================================
+export:
+  # Export formats to generate
+  formats:
+    - "jsonl"
+    - "parquet"
+  
+  # JSONL export settings
+  jsonl:
+    orient: "records"
+    lines: true
+  
+  # Parquet export settings
+  parquet:
+    compression: "snappy"
+    row_group_size: 10000
+
+# ============================================================================
+# Data Quality Settings
+# ============================================================================
+quality:
+  # Enable quality checks
+  enabled: true
+  
+  # Quality metrics to compute
+  metrics:
+    - "record_count"
+    - "null_count"
+    - "duplicate_count"
+    - "length_distribution"
+  
+  # Quality thresholds
+  thresholds:
+    min_records: 100
+    max_duplicate_ratio: 0.1
+    max_null_ratio: 0.05
+
+# ============================================================================
+# Databricks-Specific Settings (for production deployment)
+# ============================================================================
+databricks:
+  # Override paths for cloud storage
+  paths:
+    raw_data: "dbfs:/mnt/data/raw"
+    bronze_table: "dbfs:/mnt/delta/bronze"
+    silver_table: "dbfs:/mnt/delta/silver"
+    gold_table: "dbfs:/mnt/delta/gold"
+    output_dir: "dbfs:/mnt/output"
+  
+  # Cluster configuration hints
+  cluster:
+    node_type: "Standard_DS3_v2"
+    num_workers: 2
+    spark_version: "13.3.x-scala2.12"

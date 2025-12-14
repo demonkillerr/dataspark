@@ -1,0 +1,8 @@
+# Delta Lake tables will be stored here
+# This directory is populated by the ETL pipeline
+
+# Directory structure:
+# delta/
+#   bronze/   - Raw ingested data
+#   silver/   - Cleaned and deduplicated data  
+#   gold/     - LoRA-ready training data

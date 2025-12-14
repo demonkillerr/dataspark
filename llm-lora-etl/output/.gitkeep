@@ -1,0 +1,6 @@
+# Exported training data will be stored here
+# This directory is populated by the Gold layer export
+
+# Expected outputs:
+# - training_data.jsonl (JSONL format for Hugging Face)
+# - training_data.parquet (Parquet format for PyTorch)
